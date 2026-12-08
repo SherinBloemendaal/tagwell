@@ -70,13 +70,7 @@ From 1.3.0 on, Tagwell looks for a new release once a day and offers to install 
 Every [release](https://github.com/SherinBloemendaal/tagwell/releases/latest) also has `Tagwell.zip` (the app on its own) and `SHA256SUMS`, which covers both downloads.
 
 > [!NOTE]
-> Tagwell is not notarized by Apple, so macOS blocks it the first time when it was downloaded with a browser. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. Or clear the download flag:
->
-> ```bash
-> xattr -dr com.apple.quarantine /Applications/Tagwell.app
-> ```
->
-> The install script does not need this: files downloaded with `curl` are not flagged.
+> Since version 1.5.1 Tagwell is signed with a Developer ID and notarized by Apple, so it opens without a warning. An older version is blocked the first time when it was downloaded with a browser: open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 </details>
 
