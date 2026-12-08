@@ -156,6 +156,18 @@ enum ArtistFilter: Hashable {
     case artist(String)
 }
 
+/// What a save did, file by file.
+struct SaveReport {
+    var saved: [EditableFile.ID] = []
+    var failures: [(id: EditableFile.ID, name: String, message: String)] = []
+    /// Stop was clicked before these were written.
+    var skipped: [EditableFile.ID] = []
+    /// Another save was running, so nothing was saved.
+    var wasBusy = false
+
+    var succeeded: Bool { failures.isEmpty && skipped.isEmpty && !wasBusy }
+}
+
 /// How far a save of several files has come.
 struct SaveProgress: Equatable {
     let total: Int
@@ -337,11 +349,19 @@ final class Library {
     // MARK: Opening, saving, removing
 
     /// Adds MP3 files, and the MP3 files inside any folders, and selects them.
-    /// Files already in the list are selected instead of added twice.
-    func add(_ urls: [URL]) {
-        var failures: [String] = []
+    /// Files already in the list are selected instead of added twice. Returns the files that could not
+    /// be read, which are also shown in the window.
+    @discardableResult
+    func add(_ urls: [URL]) -> [(name: String, message: String)] {
+        add(mp3s: urls.flatMap(mp3Files))
+    }
+
+    /// Adds these MP3 files, already found (``MP3Scan`` finds them off the main actor), and selects them.
+    @discardableResult
+    func add(mp3s: [URL]) -> [(name: String, message: String)] {
+        var failures: [(name: String, message: String)] = []
         var added: Set<EditableFile.ID> = []
-        for url in urls.flatMap(mp3Files) {
+        for url in mp3s {
             if let existing = files.first(where: { $0.url == url }) {
                 added.insert(existing.id)
                 continue
@@ -351,7 +371,7 @@ final class Library {
                 files.append(file)
                 added.insert(file.id)
             } catch {
-                failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                failures.append((url.lastPathComponent, error.localizedDescription))
             }
         }
         if !added.isEmpty {
@@ -361,8 +381,9 @@ final class Library {
             selection = added
         }
         if !failures.isEmpty {
-            errorMessage = failures.joined(separator: "\n")
+            errorMessage = failures.map { "\($0.name): \($0.message)" }.joined(separator: "\n")
         }
+        return failures
     }
 
     func remove(_ filesToRemove: [EditableFile]) {
@@ -377,9 +398,21 @@ final class Library {
             alert.addButton(withTitle: "Cancel")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
+        discard(filesToRemove)
+    }
+
+    /// Takes files off the list without asking. Their unsaved changes are lost; the files on disk stay.
+    func discard(_ filesToRemove: [EditableFile]) {
         let ids = Set(filesToRemove.map(\.id))
         files.removeAll { ids.contains($0.id) }
         selection.subtract(ids)
+    }
+
+    /// Shows these files in the window: all files, no search, and these selected.
+    func show(_ filesToShow: [EditableFile]) {
+        artistFilter = .all
+        searchText = ""
+        selection = Set(filesToShow.map(\.id))
     }
 
     func removeSelected() {
@@ -417,46 +450,51 @@ final class Library {
     /// Returns true only when every changed file was saved.
     @discardableResult
     func save(_ files: [EditableFile]) async -> Bool {
+        await saveReporting(files).succeeded
+    }
+
+    /// Saves like ``save(_:)`` and says per file what happened. Problems are also shown in the window.
+    func saveReporting(_ files: [EditableFile]) async -> SaveReport {
         let changed = files.filter(\.isDirty)
-        guard !changed.isEmpty else { return true }
+        guard !changed.isEmpty else { return SaveReport() }
         // The Save buttons are disabled while saving; this also covers ⌘S pressed twice quickly.
-        guard saveProgress == nil else { return false }
+        guard saveProgress == nil else { return SaveReport(wasBusy: true) }
 
         saveProgress = SaveProgress(total: changed.count, currentName: changed[0].name)
         defer { saveProgress = nil }
 
-        var failures: [String] = []
-        var skipped = 0
+        var report = SaveReport()
         for file in changed {
             if saveProgress?.isStopping == true {
-                skipped += 1
+                report.skipped.append(file.id)
                 continue
             }
             saveProgress?.currentName = file.name
             do {
                 try await file.save()
                 artistMemory.remember(file.saved.artist)
+                report.saved.append(file.id)
             } catch {
-                failures.append("\(file.name): \(error.localizedDescription)")
+                report.failures.append((file.id, file.name, error.localizedDescription))
             }
             saveProgress?.completed += 1
         }
 
         var messages: [String] = []
-        if !failures.isEmpty {
-            messages.append("Some files were not saved:\n" + failures.joined(separator: "\n"))
+        if !report.failures.isEmpty {
+            messages.append("Some files were not saved:\n" + report.failures.map { "\($0.name): \($0.message)" }.joined(separator: "\n"))
         }
+        let skipped = report.skipped.count
         if skipped > 0 {
             messages.append("Saving was stopped. \(skipped) \(skipped == 1 ? "file was" : "files were") not saved and still \(skipped == 1 ? "has" : "have") unsaved changes.")
         }
-        guard messages.isEmpty else {
+        if !messages.isEmpty {
             errorMessage = messages.joined(separator: "\n\n")
-            return false
         }
-        return true
+        return report
     }
 
-    private func mp3Files(at url: URL) -> [URL] {
+    func mp3Files(at url: URL) -> [URL] {
         let url = url.standardizedFileURL
         guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
             return url.pathExtension.lowercased() == "mp3" ? [url] : []

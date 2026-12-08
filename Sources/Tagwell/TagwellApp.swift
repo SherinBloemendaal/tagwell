@@ -1,7 +1,21 @@
 import AppKit
 import SwiftUI
 
+/// `Tagwell mcp` runs the stdio bridge to the running app (``MCPBridge``) instead of opening a window.
 @main
+enum Launcher {
+    static func main() {
+        guard CommandLine.arguments.dropFirst().first == "mcp" else {
+            TagwellApp.main()
+            return
+        }
+        Task {
+            exit(await MCPBridge.main())
+        }
+        dispatchMain()
+    }
+}
+
 struct TagwellApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
@@ -22,12 +36,26 @@ struct TagwellApp: App {
             ArtistCommands(library: appDelegate.library)
             HelpCommands()
         }
+
+        Settings {
+            SettingsView(server: appDelegate.mcpServer)
+        }
+        .windowResizability(.contentMinSize)
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let library = Library()
     let updater = AppUpdater()
+    let mcpServer = MCPServer.shared
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        mcpServer.attach(library)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        mcpServer.stop()
+    }
 
     /// Files opened from Finder ("Open With", or dropped on the Dock icon).
     func application(_ application: NSApplication, open urls: [URL]) {

@@ -16,7 +16,7 @@
 **Tagwell** is a small, native macOS app for editing MP3 tags: one file at a time, or hundreds at once.<br>
 Repo: [github.com/SherinBloemendaal/tagwell](https://github.com/SherinBloemendaal/tagwell)
 
-[Install](#-install) · [Highlights](#-highlights) · [How it works](#-how-it-works) · [Organising a big library](#-organising-a-big-library) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Roadmap](#%EF%B8%8F-roadmap) · [Building](#-building)
+[Install](#-install) · [Highlights](#-highlights) · [How it works](#-how-it-works) · [Organising a big library](#-organising-a-big-library) · [AI tools (MCP)](#-ai-tools-mcp) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Roadmap](#%EF%B8%8F-roadmap) · [Building](#-building)
 
 </div>
 
@@ -33,6 +33,7 @@ Repo: [github.com/SherinBloemendaal/tagwell](https://github.com/SherinBloemendaa
 - **YouTube thumbnails as cover art.** Tagwell searches YouTube for the track's artist and title and shows the thumbnails to pick from, ten at a time with *Load More*. Or paste a link, or let Tagwell find the video in the file name (`Title [ID].mp3`, as yt-dlp names downloads) or in a link in the comment. Thumbnails are cropped to a square by default; in bulk, every file gets its own video's thumbnail.
 - **Rename files when saving**, optionally: to `Artist - Title`, or to a name you type. Characters macOS does not allow are replaced, and an existing file is never overwritten.
 - **Safe saves.** The new file is written next to the old one and swapped in. Damaged tags and the old ID3v2.2 format are refused, not overwritten.
+- **Works with Claude Code.** An optional local MCP server lets AI tools on your Mac read the open files and, when you allow it, tag and save them; every change shows in the window first. See [Local MCP server](docs/mcp.md).
 
 ## 📦 Install
 
@@ -99,6 +100,19 @@ Tagwell works well for a large collection of live sets, mixes or recordings that
 > [!TIP]
 > Pick one pattern and stick to it, for example *Artist* = the DJ, *Album* = `Event Year`, *Title* = `Live at Event Year (Stage)`. Streaming apps group by album and artist, so a steady pattern keeps every set of one event together.
 
+> [!NOTE]
+> **Spotify local files.** Spotify keeps its own list of the local files it has seen. After you change the tags of a file Spotify already knows, it can show the track twice (the old tags and the new ones), or not show it at all. To fix that, open Spotify's **Settings**, find your folder under **Show songs from** (*Nummers weergeven uit*), and switch it off and on again; Spotify then reads the folder again. Playlists find a local track by its tags, so a playlist that held the track before the change shows it as unavailable: remove that entry and add the track from **Local Files** again.
+
+## 🤖 AI tools (MCP)
+
+Tagwell can serve the [Model Context Protocol](https://modelcontextprotocol.io) on your own Mac, so Claude Code and other MCP clients can work on the files open in Tagwell: read tags and cover art, fill in artists and albums, number tracks, find YouTube thumbnails and save. Turn it on in **Tagwell → Settings… (⌘,)**; it is off by default, and opening other files or changing tags needs **Allow changes** as well.
+
+```bash
+claude mcp add --scope user tagwell -- /Applications/Tagwell.app/Contents/MacOS/Tagwell mcp
+```
+
+Every change shows in the window as an unsaved edit you can revert, and only a save writes files, the same safe save as ⌘S. The server listens on 127.0.0.1 only, needs a token only you can read, and refuses web pages. [docs/mcp.md](docs/mcp.md) has the tools, the HTTP setup and the safety details.
+
 ## ⌨️ Shortcuts
 
 | Action                         | Shortcut |
@@ -112,6 +126,7 @@ Tagwell works well for a large collection of live sets, mixes or recordings that
 | Show all files                 | ⌘1       |
 | Show files without an artist   | ⌘2       |
 | Add an artist folder           | ⇧⌘N      |
+| Settings (local MCP server)    | ⌘,       |
 
 Everything is also in the menu bar: **File** opens, saves and removes files, **Tags** holds the tools for the selected files (number tracks, file names as titles, YouTube thumbnails, cover art, renaming), **Artists** adds, remembers and forgets artist folders, and **Help** opens this page, the release notes and the issue form.
 
@@ -145,8 +160,10 @@ Releases are built by GitHub Actions: push a tag like `v1.2.0` and the [Release 
 | ---------------------- | -------------------------------------------------------------------------- |
 | `Sources/ID3Kit`       | Reading and writing ID3v2.3, ID3v2.4 and ID3v1 tags. No AppKit.            |
 | `Sources/Tagwell`      | The SwiftUI app: artist folders, file list, single and bulk editors.       |
+| `Sources/Tagwell/MCP`  | The local MCP server, its tools and the `Tagwell mcp` stdio bridge.        |
 | `Tests/ID3KitTests`    | Tests for the tag code: round trips, kept frames, encodings, validation.   |
-| `Tests/TagwellTests`   | Tests for the app: folders, search, artist memory, bulk tools, renaming, YouTube links. |
+| `Tests/TagwellTests`   | Tests for the app: folders, search, artist memory, bulk tools, renaming, YouTube links, the MCP server. |
+| `docs/mcp.md`          | How to turn on and connect the local MCP server, its tools and safety.     |
 | `install.sh`           | The install script.                                                        |
 | `art/`                 | The app icon and the DMG background, as SVG.                               |
 | `scripts/make-art.sh`  | Turns `art/` into `Resources/AppIcon.icns` and the DMG background.         |
