@@ -92,11 +92,27 @@ struct BulkEditorView: View {
 
     private func binding(_ keyPath: WritableKeyPath<TagFields, String>) -> Binding<String> {
         Binding {
-            allEqual(keyPath) ? files.first?.fields[keyPath: keyPath] ?? "" : ""
+            Self.shown(keyPath, of: files)
         } set: { value in
-            for file in files {
-                file.fields[keyPath: keyPath] = value
-            }
+            Self.set(keyPath, to: value, on: files)
+        }
+    }
+
+    /// What a field shows for several files: their value when they all have the same one, else nothing
+    /// (the field then says "Mixed").
+    static func shown(_ keyPath: KeyPath<TagFields, String>, of files: [EditableFile]) -> String {
+        guard let first = files.first?.fields[keyPath: keyPath],
+              files.allSatisfy({ $0.fields[keyPath: keyPath] == first }) else { return "" }
+        return first
+    }
+
+    /// Sets a field on every file, unless `value` is what the field already shows. A text field can write
+    /// its text back without the user typing (the Artist field with suggestions does when it appears), and
+    /// for files with different values that text is empty: taking it as an edit would clear them all.
+    static func set(_ keyPath: WritableKeyPath<TagFields, String>, to value: String, on files: [EditableFile]) {
+        guard value != shown(keyPath, of: files) else { return }
+        for file in files {
+            file.fields[keyPath: keyPath] = value
         }
     }
 

@@ -99,6 +99,31 @@ struct LibraryTests {
         #expect(!first.isDirty)
     }
 
+    @Test func `a field that writes back what it shows does not clear files with different values`() throws {
+        let (library, _) = makeLibrary()
+        library.add([try makeFiles(["Hardwell", "Maddix", "Maddix"])])
+        let files = library.files
+
+        // Different artists show as nothing; the field writing that back is not an edit.
+        #expect(BulkEditorView.shown(\.artist, of: files) == "")
+        BulkEditorView.set(\.artist, to: "", on: files)
+        #expect(files.map(\.fields.artist) == ["Hardwell", "Maddix", "Maddix"])
+        #expect(!library.hasUnsavedChanges)
+
+        // Typing sets every file, and emptying the field after that clears them.
+        BulkEditorView.set(\.artist, to: "Tiësto", on: files)
+        #expect(files.allSatisfy { $0.fields.artist == "Tiësto" })
+        BulkEditorView.set(\.artist, to: "", on: files)
+        #expect(files.allSatisfy { $0.fields.artist == "" })
+
+        // The same value on every file shows, and can be cleared.
+        let same = Array(library.files.suffix(2))
+        same.forEach { $0.revert() }
+        #expect(BulkEditorView.shown(\.artist, of: same) == "Maddix")
+        BulkEditorView.set(\.artist, to: "", on: same)
+        #expect(same.allSatisfy { $0.fields.artist == "" })
+    }
+
     @Test func `saving remembers the artist across launches`() async throws {
         let (library, defaults) = makeLibrary()
         library.add([try makeFiles([""])])
