@@ -22,10 +22,13 @@ struct BulkEditorView: View {
                     }
                 }
             } header: {
-                Text("\(files.count) files selected")
-            } footer: {
-                Text("Changes apply to every selected file. Nothing is written until you save.")
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Text("\(files.count) files selected")
+                    HelpButton(
+                        title: "editing several files",
+                        text: "Changes apply to every selected file. Nothing is written until you save."
+                    )
+                }
             }
             Section {
                 FieldRow("Composer", text: binding(\.composer), prompt: prompt(\.composer))
