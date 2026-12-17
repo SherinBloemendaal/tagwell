@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import ID3Kit
 @testable import Tagwell
@@ -267,5 +268,44 @@ struct LibraryTests {
         library.focusSearch()
 
         #expect(library.searchFocusRequests == 2)
+    }
+}
+
+struct CoverThumbnailTests {
+    /// A PNG of the given size, in pixels.
+    private func png(width: Int, height: Int) throws -> Data {
+        let bitmap = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        return try #require(bitmap.representation(using: .png, properties: [:]))
+    }
+
+    @Test func `a large cover is scaled down to the size the list shows, keeping its shape`() async throws {
+        let image = try #require(await CoverThumbnail.make(from: try png(width: 1200, height: 600), maxPixelSize: 68))
+
+        #expect(image.width == 68)
+        #expect(image.height == 34)
+    }
+
+    @Test func `data that is not a picture gives no thumbnail`() async {
+        #expect(await CoverThumbnail.make(from: Data("not a picture".utf8), maxPixelSize: 68) == nil)
+    }
+
+    @Test func `a file keeps its thumbnail until its cover art changes`() async throws {
+        let (library, _) = makeLibrary()
+        library.add([try makeFiles(["Hardwell"])])
+        let file = try #require(library.files.first)
+        #expect(file.coverThumbnail == nil)
+
+        file.fields.artwork = Artwork(data: try png(width: 400, height: 400), mimeType: "image/png")
+        await file.makeCoverThumbnail(scale: 2)
+        let first = try #require(file.coverThumbnail)
+        #expect(first.width == 68)
+
+        file.fields.artwork = Artwork(data: try png(width: 300, height: 300), mimeType: "image/png")
+        #expect(file.coverThumbnail == nil)
+        await file.makeCoverThumbnail(scale: 1)
+        #expect(file.coverThumbnail?.width == 34)
     }
 }

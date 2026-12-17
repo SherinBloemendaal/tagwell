@@ -40,7 +40,7 @@ struct YouTubeThumbnailSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Cover Art from YouTube")
+                Text("Cover art from YouTube")
                     .font(.headline)
                 Spacer()
                 Picker("Find the video by", selection: $mode) {
@@ -74,7 +74,7 @@ struct YouTubeThumbnailSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Use Thumbnail") { Task { await useThumbnail() } }
+                Button("Use thumbnail") { Task { await useThumbnail() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(isDownloading || chosenVideoID == nil)
                     .help("Download the largest version of this thumbnail and set it as cover art")
@@ -125,7 +125,7 @@ struct YouTubeThumbnailSheet: View {
                     ProgressView()
                         .padding()
                 } else if results.hasMore {
-                    Button("Load More", action: loadMore)
+                    Button("Load more", action: loadMore)
                         .help("Show the next \(YouTubeSearch.pageSize) results")
                         .padding(.vertical, 8)
                 } else if let searchedQuery, results.fetched.isEmpty, errorMessage == nil {

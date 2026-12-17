@@ -248,7 +248,7 @@ enum MCPTools {
             },
 
             MCPTool("select_files", title: "Show files",
-                    "Shows these files in Tagwell's window: All Files, no search, and these files selected, so the user sees them in the editor.",
+                    "Shows these files in Tagwell's window: All files, no search, and these files selected, so the user sees them in the editor.",
                     input: MCPSchema.object(["files": MCPSchema.strings("File ids or absolute paths.")], required: ["files"]),
                     access: .list, idempotent: true) { arguments in
                 let library = try context.open()
@@ -331,7 +331,7 @@ enum MCPTools {
             },
 
             MCPTool("number_tracks", title: "Number tracks",
-                    "Numbers the files 1/N, 2/N… in the order given, as Tags > Number Tracks does.",
+                    "Numbers the files 1/N, 2/N… in the order given, as Tags > Number tracks does.",
                     input: filesOnly, access: .change, idempotent: true) { arguments in
                 let library = try context.open()
                 let files = try context.files(arguments)
@@ -340,7 +340,7 @@ enum MCPTools {
             },
 
             MCPTool("titles_from_file_names", title: "Use file names as titles",
-                    "Sets each file's title to its file name without .mp3, as Tags > Use File Names as Titles does.",
+                    "Sets each file's title to its file name without .mp3, as Tags > Use file names as titles does.",
                     input: filesOnly, access: .change, idempotent: true) { arguments in
                 let library = try context.open()
                 let files = try context.files(arguments)
@@ -400,7 +400,7 @@ enum MCPTools {
             },
 
             MCPTool("remove_artwork", title: "Remove cover art",
-                    "Removes the cover art of the files, as Tags > Remove Cover Art does. Waits as an unsaved edit until save.",
+                    "Removes the cover art of the files, as Tags > Remove cover art does. Waits as an unsaved edit until save.",
                     input: MCPSchema.object(["files": MCPSchema.strings("File ids or absolute paths.")], required: ["files"]),
                     access: .change, idempotent: true) { arguments in
                 let library = try context.open()
@@ -481,7 +481,7 @@ enum MCPTools {
         let name = MCPSchema.object(["name": MCPSchema.string("Artist name.")], required: ["name"])
         return [
             MCPTool("remember_artist", title: "Remember artist",
-                    "Keeps an artist folder in the sidebar and as a suggestion in the Artist field, also without open files, as Artists > Add Artist does. Assign files to it with update_tags.",
+                    "Keeps an artist folder in the sidebar and as a suggestion in the Artist field, also without open files, as Artists > Add artist does. Assign files to it with update_tags.",
                     input: name, access: .change, idempotent: true) { arguments in
                 let library = try context.open()
                 let artist = try arguments.string("name").trimmingCharacters(in: .whitespacesAndNewlines)

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Tagwell",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS(.v26)],
     products: [
         .executable(name: "Tagwell", targets: ["Tagwell"]),
         .library(name: "ID3Kit", targets: ["ID3Kit"]),

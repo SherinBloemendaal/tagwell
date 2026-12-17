@@ -21,13 +21,13 @@ final class AppUpdater {
     }
 }
 
-/// The "Check for Updates…" menu item. Greyed out while a check runs or when the updater is off.
+/// The "Check for updates…" menu item. Greyed out while a check runs or when the updater is off.
 struct CheckForUpdatesButton: View {
     let updater: SPUUpdater
     @State private var canCheck = false
 
     var body: some View {
-        Button("Check for Updates…") { updater.checkForUpdates() }
+        Button("Check for updates…") { updater.checkForUpdates() }
             .disabled(!canCheck)
             .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
     }

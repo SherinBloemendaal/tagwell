@@ -25,7 +25,7 @@ struct NoticeBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .glassPanel()
+        .glassEffect(.regular, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Problem")
     }

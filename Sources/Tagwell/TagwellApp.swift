@@ -79,8 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = "Save your changes before quitting?"
         alert.informativeText = "\(library.unsavedCount) \(library.unsavedCount == 1 ? "file has" : "files have") changes that are not saved yet."
-        alert.addButton(withTitle: "Save All")
-        alert.addButton(withTitle: "Don't Save")
+        alert.addButton(withTitle: "Save all")
+        alert.addButton(withTitle: "Don't save")
         alert.addButton(withTitle: "Cancel")
 
         switch alert.runModal() {

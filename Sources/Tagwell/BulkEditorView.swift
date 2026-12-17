@@ -10,13 +10,15 @@ struct BulkEditorView: View {
     var body: some View {
         Form {
             Section {
-                HStack(alignment: .top, spacing: 20) {
+                HStack(alignment: .top, spacing: 24) {
                     ArtworkWell(artwork: artworkBinding, library: library, isMixed: !allEqual(\.artwork))
-                    VStack(spacing: 10) {
-                        ArtistField(text: binding(\.artist), prompt: prompt(\.artist), library: library)
-                        TextField("Album", text: binding(\.album), prompt: prompt(\.album))
-                        TextField("Album Artist", text: binding(\.albumArtist), prompt: prompt(\.albumArtist))
-                        TextField("Genre", text: binding(\.genre), prompt: prompt(\.genre))
+                    FieldStack {
+                        FieldRow(title: "Artist") {
+                            ArtistField(text: binding(\.artist), prompt: prompt(\.artist), library: library)
+                        }
+                        FieldRow("Album", text: binding(\.album), prompt: prompt(\.album))
+                        FieldRow("Album artist", text: binding(\.albumArtist), prompt: prompt(\.albumArtist))
+                        FieldRow("Genre", text: binding(\.genre), prompt: prompt(\.genre))
                     }
                 }
             } header: {
@@ -26,20 +28,24 @@ struct BulkEditorView: View {
                     .foregroundStyle(.secondary)
             }
             Section {
-                TextField("Composer", text: binding(\.composer), prompt: prompt(\.composer))
-                TextField("Year", text: binding(\.year), prompt: prompt(\.year))
-                TextField("Disc", text: binding(\.disc), prompt: prompt(\.disc))
-                TextField("Comment", text: binding(\.comment), prompt: prompt(\.comment))
+                FieldRow("Composer", text: binding(\.composer), prompt: prompt(\.composer))
+                HStack(spacing: 20) {
+                    FieldRow("Year", text: binding(\.year), prompt: prompt(\.year))
+                    FieldRow("Disc", text: binding(\.disc), prompt: prompt(\.disc), titleWidth: nil)
+                }
+                FieldRow("Comment", text: binding(\.comment), prompt: prompt(\.comment))
             }
             Section("Tools") {
                 LabeledContent("Track numbers") {
-                    Button("Number Tracks") { library.numberTracks(files) }
-                        .glassButtonStyle()
+                    Button("Number tracks") { library.numberTracks(files) }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
                         .help("Set the track numbers to 1/\(files.count), 2/\(files.count)… in list order")
                 }
                 LabeledContent("Titles") {
-                    Button("Use File Names") { library.useFileNamesAsTitles(files) }
-                        .glassButtonStyle()
+                    Button("Use file names") { library.useFileNamesAsTitles(files) }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
                         .help("Set each title to its file name, without .mp3")
                 }
                 LabeledContent("Cover art") {
@@ -50,11 +56,12 @@ struct BulkEditorView: View {
                         }
                         Toggle("Square", isOn: $library.cropsThumbnails)
                             .help("Crop each 16:9 thumbnail to a square, keeping the middle")
-                        Button("YouTube Thumbnails") {
+                        Button("YouTube thumbnails") {
                             Task { await library.fetchYouTubeThumbnails(for: files) }
                         }
                         .disabled(library.isFetchingThumbnails)
-                        .glassButtonStyle()
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
                         .help("Give each file its own video's thumbnail, using the [video ID] in its file name or a YouTube link in its comment")
                     }
                 }

@@ -70,7 +70,7 @@ struct MCPSettingsView: View {
                             .disabled(!FileManager.default.fileExists(atPath: server.tokenFile.path))
                     }
                 }
-                Button("New Token…", role: .destructive) { confirmsNewToken = true }
+                Button("New token…", role: .destructive) { confirmsNewToken = true }
                 if let tokenError {
                     Text(tokenError).font(.caption).foregroundStyle(.orange)
                 }
@@ -97,7 +97,7 @@ struct MCPSettingsView: View {
         .formStyle(.grouped)
         .onAppear { portText = String(server.port) }
         .confirmationDialog("Create a new MCP token?", isPresented: $confirmsNewToken) {
-            Button("New Token", role: .destructive) {
+            Button("New token", role: .destructive) {
                 do {
                     try server.renewToken()
                     tokenError = nil

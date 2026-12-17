@@ -17,7 +17,7 @@ struct FileCommands: Commands {
                 .keyboardShortcut("s")
                 .disabled(library.isSaving || !library.selectionHasUnsavedChanges)
 
-            Button("Save All") { library.saveAll() }
+            Button("Save all") { library.saveAll() }
                 .keyboardShortcut("s", modifiers: [.command, .option])
                 .disabled(library.isSaving || !library.hasUnsavedChanges)
 
@@ -31,7 +31,7 @@ struct FileCommands: Commands {
                 .disabled(library.selectedFiles.isEmpty)
 
             // No shortcut: ⌘⌫ deletes to the start of the line while typing in a tag field.
-            Button("Remove from List") { library.removeSelected() }
+            Button("Remove from list") { library.removeSelected() }
                 .disabled(library.isSaving || library.selectedFiles.isEmpty)
         }
     }
@@ -55,9 +55,9 @@ struct FolderCommands: Commands {
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
-            Button("All Files") { library.artistFilter = .all }
+            Button("All files") { library.artistFilter = .all }
                 .keyboardShortcut("1")
-            Button("No Artist") { library.artistFilter = .noArtist }
+            Button("No artist") { library.artistFilter = .noArtist }
                 .keyboardShortcut("2")
             Divider()
         }
@@ -72,27 +72,27 @@ struct TagCommands: Commands {
         CommandMenu("Tags") {
             let files = library.selectedFiles
 
-            Button("Number Tracks") { library.numberTracks(files) }
+            Button("Number tracks") { library.numberTracks(files) }
                 .disabled(files.count < 2)
 
-            Button("Use File Names as Titles") { library.useFileNamesAsTitles(files) }
+            Button("Use file names as titles") { library.useFileNamesAsTitles(files) }
                 .disabled(files.isEmpty)
 
             Divider()
 
-            Button("Use YouTube Thumbnails as Cover Art") {
+            Button("Use YouTube thumbnails as cover art") {
                 Task { await library.fetchYouTubeThumbnails(for: files) }
             }
             .disabled(files.isEmpty || library.isFetchingThumbnails)
 
-            Toggle("Crop Thumbnails to a Square", isOn: $library.cropsThumbnails)
+            Toggle("Crop thumbnails to a square", isOn: $library.cropsThumbnails)
 
-            Button("Remove Cover Art") { library.removeArtwork(from: files) }
+            Button("Remove cover art") { library.removeArtwork(from: files) }
                 .disabled(!files.contains { $0.fields.artwork != nil })
 
             Divider()
 
-            Toggle("Rename to Artist - Title When Saving", isOn: Binding {
+            Toggle("Rename to Artist - Title when saving", isOn: Binding {
                 !files.isEmpty && files.allSatisfy { $0.rename == .fromTags }
             } set: { isOn in
                 library.renameFromTags(isOn, files: files)
@@ -108,7 +108,7 @@ struct ArtistCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Artists") {
-            Button("Add Artist…") { library.isAddingArtist = true }
+            Button("Add artist…") { library.isAddingArtist = true }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
 
             Divider()
@@ -120,7 +120,7 @@ struct ArtistCommands: Commands {
                     Button("Remember \(name)") { library.artistMemory.remember(name) }
                 }
             } else {
-                Button("Forget Artist") {}
+                Button("Forget artist") {}
                     .disabled(true)
             }
         }
@@ -133,10 +133,10 @@ struct HelpCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .help) {
-            Link("Tagwell Help", destination: Self.repository.appending(path: "blob/main/README.md"))
-            Link("Release Notes", destination: Self.repository.appending(path: "releases"))
+            Link("Tagwell help", destination: Self.repository.appending(path: "blob/main/README.md"))
+            Link("Release notes", destination: Self.repository.appending(path: "releases"))
             Divider()
-            Link("Report a Problem", destination: Self.repository.appending(path: "issues/new"))
+            Link("Report a problem", destination: Self.repository.appending(path: "issues/new"))
         }
     }
 }

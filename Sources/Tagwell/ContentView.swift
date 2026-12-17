@@ -16,27 +16,7 @@ struct ContentView: View {
             detail
         }
         .navigationSubtitle(subtitle)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Revert", systemImage: "arrow.uturn.backward") { library.revertSelected() }
-                    .disabled(library.isSaving || !library.selectionHasUnsavedChanges)
-                    .help("Undo the unsaved changes in the selected files")
-            }
-            // On glass, Revert gets its own capsule apart from the two saves.
-            if #available(macOS 26, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
-            }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("Save", systemImage: "square.and.arrow.down") { library.saveSelected() }
-                    .glassButtonStyle(prominent: true, otherwise: .automatic)
-                    .disabled(library.isSaving || !library.selectionHasUnsavedChanges)
-                    .help("Write the changes in the selected files to disk (⌘S)")
-                Button("Save All", systemImage: "square.and.arrow.down.on.square") { library.saveAll() }
-                    .disabled(library.isSaving || !library.hasUnsavedChanges)
-                    .help("Write the changes in every edited file to disk (⌥⌘S)")
-            }
-        }
-        .labelStyle(.titleAndIcon)
+        .toolbar { toolbar }
         // Saving one file is quick and shows in the subtitle; several files get a progress window.
         .sheet(isPresented: Binding(
             get: { (library.saveProgress?.total ?? 0) > 1 },
@@ -59,6 +39,49 @@ struct ContentView: View {
             library.add(urls)
             return true
         }
+    }
+
+    /// Every action is its own glass button: icon buttons, and Save, the main action, as the one
+    /// tinted button with its title. A label style is set per button, never on the whole split
+    /// view: there it also reaches the sidebar, where it takes the system tint off the row icons
+    /// and widens the system's sidebar toggle until it lands in the overflow menu.
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem { openButton }
+        ToolbarSpacer(.fixed)
+        ToolbarItem { revertButton }
+        ToolbarSpacer(.fixed)
+        ToolbarItem { saveAllButton }
+        ToolbarSpacer(.fixed)
+        ToolbarItem { saveButton }
+    }
+
+    private var openButton: some View {
+        Button("Open", systemImage: "plus") { library.isImporting = true }
+            .labelStyle(.iconOnly)
+            .help("Open MP3 files or folders (⌘O)")
+    }
+
+    private var revertButton: some View {
+        Button("Revert", systemImage: "arrow.uturn.backward") { library.revertSelected() }
+            .labelStyle(.iconOnly)
+            .disabled(library.isSaving || !library.selectionHasUnsavedChanges)
+            .help("Undo the unsaved changes in the selected files")
+    }
+
+    private var saveAllButton: some View {
+        Button("Save all", systemImage: "square.and.arrow.down.on.square") { library.saveAll() }
+            .labelStyle(.iconOnly)
+            .disabled(library.isSaving || !library.hasUnsavedChanges)
+            .help("Write the changes in every edited file to disk (⌥⌘S)")
+    }
+
+    private var saveButton: some View {
+        Button("Save", systemImage: "square.and.arrow.down") { library.saveSelected() }
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(.glassProminent)
+            .disabled(library.isSaving || !library.selectionHasUnsavedChanges)
+            .help("Write the changes in the selected files to disk (⌘S)")
     }
 
     private var subtitle: String {
@@ -86,7 +109,7 @@ struct ContentView: View {
         switch selected.count {
         case 0:
             ContentUnavailableView(
-                "No File Selected",
+                "No file selected",
                 systemImage: "music.note",
                 description: Text("Open MP3 files, or drop files or folders here. Select several files to edit them together.")
             )
@@ -109,9 +132,9 @@ struct ArtistSidebar: View {
     var body: some View {
         List(selection: Binding(get: { library.artistFilter }, set: { if let filter = $0 { library.artistFilter = filter } })) {
             Section {
-                folder("All Files", systemImage: "music.note.list", filter: .all)
+                folder("All files", systemImage: "music.note.list", filter: .all)
                     .tag(ArtistFilter.all)
-                folder("No Artist", systemImage: "questionmark.folder", filter: .noArtist)
+                folder("No artist", systemImage: "questionmark.folder", filter: .noArtist)
                     .dropDestination(for: FileDrag.self) { drags, _ in
                         drags.forEach { library.assignArtist("", to: $0) }
                         return true
@@ -129,9 +152,9 @@ struct ArtistSidebar: View {
                         .help("Drop files here to set their artist to \(name)")
                         .contextMenu {
                             if library.artistMemory.contains(name) {
-                                Button("Forget Artist") { library.forgetArtist(name) }
+                                Button("Forget artist") { library.forgetArtist(name) }
                             } else {
-                                Button("Remember Artist") { library.artistMemory.remember(name) }
+                                Button("Remember artist") { library.artistMemory.remember(name) }
                             }
                         }
                         .tag(ArtistFilter.artist(name))
@@ -139,18 +162,21 @@ struct ArtistSidebar: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            HStack {
-                Button("Add Artist", systemImage: "plus") { library.isAddingArtist = true }
-                .glassButtonStyle(otherwise: .borderless)
-                .help("Create an artist folder you can drop files on")
-                Spacer()
+            // A plain row pinned to the bottom, lined up with the folder rows above it.
+            Button { library.isAddingArtist = true } label: {
+                Label("Add artist", systemImage: "plus")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
             }
-            .padding(10)
+            .buttonStyle(.plain)
+            .help("Create an artist folder you can drop files on")
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
         }
         .onChange(of: library.isAddingArtist) { _, isShown in
             if isShown { newArtist = "" }
         }
-        .alert("Add Artist", isPresented: $library.isAddingArtist) {
+        .alert("Add artist", isPresented: $library.isAddingArtist) {
             TextField("Name", text: $newArtist)
             Button("Add") { library.artistMemory.remember(newArtist) }
             Button("Cancel", role: .cancel) {}
@@ -177,15 +203,20 @@ struct FileList: View {
         List(selection: $library.selection) {
             ForEach(library.visibleFiles) { file in
                 FileRow(file: file)
+                    .listRowSeparator(.hidden)
                     .draggable(FileDrag(ids: library.targets(for: file).map(\.id)))
                     .contextMenu {
                         Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting(library.targets(for: file).map(\.url))
                         }
-                        Button("Remove from List") { library.remove(library.targets(for: file)) }
+                        Button("Remove from list") { library.remove(library.targets(for: file)) }
                     }
             }
         }
+        .listStyle(.plain)
+        .alternatingRowBackgrounds()
+        // The stripes under the last file are as tall as a file's row.
+        .environment(\.defaultMinListRowHeight, CoverThumbnail.side + 8)
         .searchable(text: $library.searchText, prompt: "Title, artist, album or file")
         .searchFocused($isSearchFocused)
         .onChange(of: library.searchFocusRequests) { isSearchFocused = true }
@@ -197,20 +228,18 @@ struct FileList: View {
                 ContentUnavailableView.search
             }
         }
-        .toolbar {
-            ToolbarItem {
-                Button("Open", systemImage: "plus") { library.isImporting = true }
-                    .help("Open MP3 files or folders (⌘O)")
-            }
-        }
     }
 }
 
 struct FileRow: View {
     let file: EditableFile
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        HStack {
+        HStack(spacing: 10) {
+            CoverTile(image: file.coverThumbnail, side: CoverThumbnail.side)
+                // Runs again when the cover art changes; a picture that is there already is kept.
+                .task(id: file.fields.artwork) { await file.makeCoverThumbnail(scale: displayScale) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.fields.title.isEmpty ? file.name : file.fields.title)
                     .lineLimit(1)
@@ -240,6 +269,77 @@ struct FileRow: View {
     }
 }
 
+/// A cover picture with rounded corners, or a note on the accent colour when there is none.
+struct CoverTile: View {
+    let image: CGImage?
+    let side: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: side * 0.22, style: .continuous)
+        ZStack {
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                shape.fill(.tint.opacity(0.14))
+                Image(systemName: "music.note")
+                    .font(.system(size: side * 0.42, weight: .medium))
+                    .foregroundStyle(.tint)
+            }
+        }
+        .frame(width: side, height: side)
+        .clipShape(shape)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One tag field: its name in a fixed column and the value right beside it, so the two read as a pair.
+struct FieldRow<Content: View>: View {
+    let title: String
+    /// Nil lets the name take its own width, for a second field on the same line.
+    var titleWidth: CGFloat? = 92
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(width: titleWidth, alignment: .leading)
+            content
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .multilineTextAlignment(.leading)
+        }
+    }
+}
+
+extension FieldRow where Content == TextField<Text> {
+    init(_ title: String, text: Binding<String>, prompt: Text? = nil, titleWidth: CGFloat? = 92) {
+        self.title = title
+        self.titleWidth = titleWidth
+        self.content = TextField(title, text: text, prompt: prompt)
+    }
+}
+
+/// The fields beside the cover art, with a hairline between them.
+struct FieldStack<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group(subviews: content) { subviews in
+                ForEach(subviews.indices, id: \.self) { index in
+                    if index > 0 { Divider() }
+                    subviews[index]
+                        .padding(.vertical, 9)
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Single file editor
 
 struct TagEditorView: View {
@@ -249,27 +349,29 @@ struct TagEditorView: View {
     var body: some View {
         Form {
             Section {
-                HStack(alignment: .top, spacing: 20) {
+                HStack(alignment: .top, spacing: 24) {
                     ArtworkWell(
                         artwork: $file.fields.artwork,
                         library: library,
                         suggestedVideoID: YouTube.videoID(in: file.name, comment: file.fields.comment),
                         suggestedSearch: file.tagBasedName ?? YouTube.removingVideoID(from: file.baseName)
                     )
-                    VStack(spacing: 10) {
-                        TextField("Title", text: $file.fields.title)
-                        ArtistField(text: $file.fields.artist, library: library)
-                        TextField("Album", text: $file.fields.album)
-                        TextField("Album Artist", text: $file.fields.albumArtist)
+                    FieldStack {
+                        FieldRow("Title", text: $file.fields.title)
+                        FieldRow(title: "Artist") { ArtistField(text: $file.fields.artist, library: library) }
+                        FieldRow("Album", text: $file.fields.album)
+                        FieldRow("Album artist", text: $file.fields.albumArtist)
                     }
                 }
             }
             Section {
-                TextField("Composer", text: $file.fields.composer)
-                TextField("Genre", text: $file.fields.genre)
-                TextField("Year", text: $file.fields.year, prompt: Text("2024"))
-                TextField("Track", text: $file.fields.track, prompt: Text("3/12"))
-                TextField("Disc", text: $file.fields.disc, prompt: Text("1/2"))
+                FieldRow("Composer", text: $file.fields.composer)
+                FieldRow("Genre", text: $file.fields.genre)
+                HStack(spacing: 20) {
+                    FieldRow("Year", text: $file.fields.year, prompt: Text("2024"))
+                    FieldRow("Track", text: $file.fields.track, prompt: Text("3/12"), titleWidth: nil)
+                    FieldRow("Disc", text: $file.fields.disc, prompt: Text("1/2"), titleWidth: nil)
+                }
             }
             Section("Comment") {
                 TextField("Comment", text: $file.fields.comment, axis: .vertical)
@@ -364,11 +466,14 @@ struct ArtworkWell: View {
     @State private var isImporting = false
     @State private var isPickingYouTube = false
 
+    /// The side of the cover art, in points.
+    private static let side: CGFloat = 200
+
     var body: some View {
-        VStack(spacing: 8) {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        VStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.quaternary)
+                shape.fill(.tint.opacity(0.14))
                 if let artwork, let image = NSImage(data: artwork.data) {
                     Image(nsImage: image)
                         .resizable()
@@ -377,13 +482,14 @@ struct ArtworkWell: View {
                     Text("Mixed")
                         .foregroundStyle(.secondary)
                 } else {
-                    Image(systemName: "photo")
-                        .font(.largeTitle)
-                        .foregroundStyle(.secondary)
+                    Image(systemName: "music.note")
+                        .font(.system(size: 64, weight: .medium))
+                        .foregroundStyle(.tint)
                 }
             }
-            .frame(width: 160, height: 160)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .frame(width: Self.side, height: Self.side)
+            .clipShape(shape)
+            .shadow(color: .black.opacity(0.16), radius: 10, y: 4)
             .dropDestination(for: URL.self) { urls, _ in
                 guard let url = urls.first else { return false }
                 load(url)
@@ -396,12 +502,14 @@ struct ArtworkWell: View {
                     .help("Pick an image file to use as cover art")
                 Button("YouTube…") { isPickingYouTube = true }
                     .help("Use a YouTube video's thumbnail as cover art")
-                Button("Remove") { artwork = nil }
+                Button("Remove", systemImage: "trash") { artwork = nil }
+                    .labelStyle(.iconOnly)
                     .disabled(artwork == nil && !isMixed)
                     .help("Remove the cover art")
             }
-            .glassButtonStyle()
-            .controlSize(.small)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            .frame(width: Self.side)
         }
         .sheet(isPresented: $isPickingYouTube) {
             YouTubeThumbnailSheet(

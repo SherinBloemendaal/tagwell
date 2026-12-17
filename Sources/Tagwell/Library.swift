@@ -32,6 +32,8 @@ final class EditableFile: Identifiable {
     private(set) var saved: TagFields
     var fields: TagFields
     var rename = FileRename.keep
+    /// The small cover picture of the file list, with the cover art it was made from (CoverThumbnail).
+    var madeThumbnail: (artwork: Artwork, image: CGImage)?
 
     var isDirty: Bool { fields != saved || hasPendingRename }
     var name: String { url.lastPathComponent }
@@ -186,7 +188,7 @@ final class Library {
     var artistFilter = ArtistFilter.all
     var searchText = ""
     var isImporting = false
-    /// The "Add Artist" box is showing. Lives here so the menu bar can open it too.
+    /// The "Add artist" box is showing. Lives here so the menu bar can open it too.
     var isAddingArtist = false
     /// Goes up by one each time the menu bar asks for the search field; the file list focuses it.
     private(set) var searchFocusRequests = 0
@@ -272,7 +274,7 @@ final class Library {
         if case .artist(let name) = artistFilter { name } else { nil }
     }
 
-    /// Sets the artist of the dragged files. An empty name clears it (dropping on "No Artist").
+    /// Sets the artist of the dragged files. An empty name clears it (dropping on "No artist").
     func assignArtist(_ name: String, to drag: FileDrag) {
         let ids = Set(drag.ids)
         for file in files where ids.contains(file.id) {

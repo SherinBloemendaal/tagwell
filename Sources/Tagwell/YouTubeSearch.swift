@@ -98,11 +98,11 @@ enum YouTubeSearchError: LocalizedError, Equatable {
 
 /// Searches YouTube through yt-dlp ("ytsearch"), which needs no API key.
 nonisolated enum YouTubeSearch {
-    /// Results shown per "Load More".
+    /// Results shown per "Load more".
     static let pageSize = 10
     /// Results fetched per call. YouTube reorders results a little on every request, so asking for
     /// results 11 to 20 separately repeats some of the first ten and skips others. One call for 30
-    /// costs about as much time as one for 10, and Load More is then shown from that list.
+    /// costs about as much time as one for 10, and Load more is then shown from that list.
     static let batchSize = 30
 
     /// Apps started from Finder do not get the shell's PATH, so the usual install places are checked too.
